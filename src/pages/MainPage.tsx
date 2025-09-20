@@ -75,6 +75,7 @@ const Header = styled.header`
   background: rgba(0, 0, 0, 0.1);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 20;
+  position: relative; /* 드롭다운 기준점 */
 
   .logo {
     font-size: 1.5rem;
@@ -86,6 +87,7 @@ const Header = styled.header`
   nav {
     display: flex;
     gap: 2rem;
+    position: relative; /* 드롭다운 위치 기준 */
     a {
       color: rgba(255, 255, 255, 0.8);
       text-decoration: none;
@@ -95,6 +97,31 @@ const Header = styled.header`
       cursor: pointer;
     }
   }
+
+  /* MyPage 드롭다운 */
+  .mypage-menu {
+    position: absolute;
+    top: 56px;
+    right: 0;
+    background: rgba(15,18,28,0.92);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 10px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 30;
+    min-width: 220px;
+  }
+  .mypage-item {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background .2s ease;
+  }
+  .mypage-item:hover { background: rgba(255,255,255,0.08); }
 
   @media (max-width: 768px) { nav { display: none; } }
 `;
@@ -122,7 +149,6 @@ const HeroSection = styled.section<{ accent: string }>`
   }
   h1 {
     font-size: clamp(3rem, 8vw, 5rem); font-weight: 900; line-height: 1.1; margin: 0 0 1.5rem 0;
-    /* 넓게 써서 잘림 방지 */
     width: clamp(720px, 95%, 1200px);
     max-width: none;
     overflow: visible;
@@ -556,6 +582,8 @@ const MainPageContainer: React.FC = () => {
   const [prompt, setPrompt] = useState("");
   const [theme, setTheme] = useState<Theme>(PRESETS.galaxy);
   const navigate = useNavigate();
+  const [showMyPageMenu, setShowMyPageMenu] = useState(false);
+  const myPageRef = useRef<HTMLDivElement | null>(null);
 
   // Intro 모드: purgo / showu
   const [purgoActive, setPurgoActive] = useState(false);
@@ -573,14 +601,10 @@ const MainPageContainer: React.FC = () => {
     const raw = prompt.trim();
     if (!raw) return;
 
-    // 토큰 분해
     const tokens = raw.split(/[,\s/]+/).filter(Boolean);
-
-    // 1) 테마 토큰 확인
     const themeTok = tokens.find((t) => isThemeToken(t));
     const presetQ = themeTok ? `?preset=${encodeURIComponent(normalizeThemeToken(themeTok))}` : "";
 
-    // 2) 프로젝트 키워드 → 라우팅 우선
     for (const t of tokens) {
       const found = ROUTE_BY_KEYWORD.find((r) => r.test.test(t));
       if (found) {
@@ -591,7 +615,6 @@ const MainPageContainer: React.FC = () => {
       }
     }
 
-    // 3) 프로젝트 이름 전체 문자열 매칭
     const prj = findProject(raw);
     if (prj && ROUTE_BY_ID[prj.id]) {
       setPurgoActive(false);
@@ -600,7 +623,6 @@ const MainPageContainer: React.FC = () => {
       return;
     }
 
-    // 4) 라우팅 키워드가 없다면 → 3D 배경 테마만 변경
     setPurgoActive(false);
     setShowUActive(false);
     setTheme(themeFromPrompt(raw));
@@ -612,96 +634,97 @@ const MainPageContainer: React.FC = () => {
     if (/showu|show\-?u|뮤지컬|ott/i.test(prompt)) import("../features/showu/ShowU.tsx");
   }, [prompt]);
 
-  const { bgA, bgB, accent, particles } = theme;
-  const tiltItems: TiltCardItem[] = PROJECTS.map(p => ({ id: p.id, title: p.title, description: p.desc }));
-
-  // Skills / Education 데이터
-  const SKILLS = {
-  Frontend: ["React", "TypeScript", "JavaScript", "styled-components", "Framer Motion", "Three.js (@react-three/fiber)", "AOS", "GSAP"],
-  Backend: ["Node.js", "Express", "Spring Boot", "Python"],
-  Data_Infra: ["MongoDB", "Redis", "Kafka", "AWS S3"],
-  Tools: ["Git/GitHub", "Vite", "Webpack", "ESLint/Prettier", "Jest + React Testing Library"],
-};
-
-/** ▼ Education 섹션 타입 & 데이터 정리 */
-type EduSection = {
-  title: string;
-  period?: string;
-  points: string[];
-};
-
-const EDUCATION: EduSection[] = [
-  {
-    title: "코리아IT아카데미",
-    period: "2024-07-23 ~ 2025-06-09",
-    points: [
-      "프론트엔드 · 백엔드 과정 수료",
-    ],
-  },
-  {
-    title: "SK 쉴더스 지능형 애플리케이션 2기",
-    period: "2024-12-21 ~ 2025-06-05",
-    points: [
-      "산업 도메인 디지털 컨버전스: Java, JavaScript, React, Spring Boot, SQL",
-      "클라우드 & 데이터처리: Python, Apache Kafka",
-      "생성형 AI 활용 기법: GenAI, 머신러닝, 딥러닝",
-    ],
-  },
-  {
-    title: "학교 인공지능 과제",
-    period: "2025-04-20 ~ 2025-06-30",
-    points: [
-      "AI 프롬프트 인젝션에 관한 간단한 논문 작성",
-      "FastText + BERT 결합한 프롬프트 인젝션 탐지 모델 개발",
-      // "첨부: 최종_논문_수정.hwp"  // 실제 파일 링크는 프로젝트에 리소스로 추가 후 연결하세요.
-    ],
-  },
-  {
-    title: "구글 IT 교육 (Coursera)",
-    points: [
-      "수료 증빙 이미지 보유 (여러 과정 수료)",
-      // "이미지 첨부: Coursera_*.png/jpg" // 앱 정적 리소스로 추가 시 미리보기 가능
-    ],
-  },
-  {
-    title: "한이음 — 스마트 해상물류",
-    period: "2024-07-01 ~ 2024-10-31",
-    points: [
-      "논문 작성 및 학술대회 참여",
-      "적대적 공격 탐지 연구",
-      // "첨부: KIPS_C2024B0252-1.hwp"
-    ],
-  },
-  {
-    title: "수원대학교 (정보보호학과)",
-    period: "2020-03-23 ~ 2026-02-14 (졸업예정)",
-    points: [
-      "학업 성적 장학: 2023-2학기 성적우수 20%, 2024-1학기 성적우수 20%, 2024-2학기 성적우수 30%",
-    ],
-  },
-  {
-    title: "Certification",
-    points: [
-      "ADsP — 공부: 2025-04-20 ~ 2025-05-20 / 취득: 2025-06-13 / 이유: 빅데이터 시대 데이터 분석 역량 강화",
-      "프롬프트 엔지니어 2급 — 공부: 2025-05-10 ~ 2025-05-20 / 취득: 2025-06-13",
-      "SQLD — 공부: 2025-05-20 ~ 2025-05-31 / 취득: 2025-06-20",
-      "정보처리기사 — 공부: 2025-06-30 ~ 진행중 / 필기 합격",
-    ],
-  },
-];
-
-  // ESC로 드로워 닫기
+  // ESC & click-away로 드로워/메뉴 닫기
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setShowProjects(false);
         setShowSkills(false);
         setShowEdu(false);
+        setShowMyPageMenu(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (!myPageRef.current) return;
+      if (!myPageRef.current.contains(e.target as Node)) {
+        setShowMyPageMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  const { bgA, bgB, accent, particles } = theme;
+  const tiltItems: TiltCardItem[] = PROJECTS.map(p => ({ id: p.id, title: p.title, description: p.desc }));
+
+  // Skills / Education 데이터
+  const SKILLS = {
+    Frontend: ["React", "TypeScript", "JavaScript", "styled-components", "Framer Motion", "Three.js (@react-three/fiber)", "AOS", "GSAP"],
+    Backend: ["Node.js", "Express", "Spring Boot", "Python"],
+    Data_Infra: ["MongoDB", "Redis", "Kafka", "AWS S3"],
+    Tools: ["Git/GitHub", "Vite", "Webpack", "ESLint/Prettier", "Jest + React Testing Library"],
+  };
+
+  type EduSection = {
+    title: string;
+    period?: string;
+    points: string[];
+  };
+
+  const EDUCATION: EduSection[] = [
+    {
+      title: "코리아IT아카데미",
+      period: "2024-07-23 ~ 2025-06-09",
+      points: ["프론트엔드 · 백엔드 과정 수료"],
+    },
+    {
+      title: "SK 쉴더스 지능형 애플리케이션 2기",
+      period: "2024-12-21 ~ 2025-06-05",
+      points: [
+        "산업 도메인 디지털 컨버전스: Java, JavaScript, React, Spring Boot, SQL",
+        "클라우드 & 데이터처리: Python, Apache Kafka",
+        "생성형 AI 활용 기법: GenAI, 머신러닝, 딥러닝",
+      ],
+    },
+    {
+      title: "학교 인공지능 과제",
+      period: "2025-04-20 ~ 2025-06-30",
+      points: [
+        "AI 프롬프트 인젝션에 관한 간단한 논문 작성",
+        "FastText + BERT 결합한 프롬프트 인젝션 탐지 모델 개발",
+      ],
+    },
+    {
+      title: "구글 IT 교육 (Coursera)",
+      points: ["수료 증빙 이미지 보유 (여러 과정 수료)"],
+    },
+    {
+      title: "한이음 — 스마트 해상물류",
+      period: "2024-07-01 ~ 2024-10-31",
+      points: ["논문 작성 및 학술대회 참여", "적대적 공격 탐지 연구"],
+    },
+    {
+      title: "수원대학교 (정보보호학과)",
+      period: "2020-03-23 ~ 2026-02-14 (졸업예정)",
+      points: [
+        "학업 성적 장학: 2023-2학기 성적우수 20%, 2024-1학기 성적우수 20%, 2024-2학기 성적우수 30%",
+      ],
+    },
+    {
+      title: "Certification",
+      points: [
+        "ADsP — 공부: 2025-04-20 ~ 2025-05-20 / 취득: 2025-06-13",
+        "프롬프트 엔지니어 2급 — 공부: 2025-05-10 ~ 2025-05-20 / 취득: 2025-06-13",
+        "SQLD — 공부: 2025-05-20 ~ 2025-05-31 / 취득: 2025-06-20",
+        "정보처리기사 — 공부: 2025-06-30 ~ 진행중 / 필기 합격",
+      ],
+    },
+  ];
 
   return (
     <Wrap>
@@ -749,7 +772,7 @@ const EDUCATION: EduSection[] = [
         <Overlay>
           <Header>
             <div className="logo">Portfolio</div>
-            <nav>
+            <nav ref={myPageRef}>
               <a
                 href="#skills"
                 onClick={(e) => { e.preventDefault(); setShowSkills(true); }}
@@ -762,6 +785,36 @@ const EDUCATION: EduSection[] = [
               >
                 Education
               </a>
+              <a
+                href="#mypage"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowMyPageMenu((v) => !v); // 토글
+                }}
+              >
+                MyPage
+              </a>
+
+              {showMyPageMenu && (
+                <div className="mypage-menu">
+                  <a
+                    className="mypage-item"
+                    href="https://github.com/suwon1234"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    GitHub 바로가기
+                  </a>
+                  <a
+                    className="mypage-item"
+                    href="https://insight1430.tistory.com"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    블로그(Tistory) 바로가기
+                  </a>
+                </div>
+              )}
             </nav>
           </Header>
 
@@ -790,7 +843,14 @@ const EDUCATION: EduSection[] = [
                   <div className="spacer" />
                   <button onClick={() => setShowProjects(false)}>닫기 ✕</button>
                 </DrawerBar>
-                <TiltCards items={PROJECTS.map(p => ({ id: p.id, title: p.title, description: p.desc }))} />
+                <TiltCards
+                  items={PROJECTS.map(p => ({ id: p.id, title: p.title, description: p.desc }))}
+                  onSelect={(item: TiltCardItem) => {
+                    const route = ROUTE_BY_ID[item.id as keyof typeof ROUTE_BY_ID] || `/${item.id}`;
+                    setShowProjects(false);
+                    navigate(route);
+                  }}
+                />
               </ProjectDrawer>
             )}
           </AnimatePresence>
@@ -877,7 +937,7 @@ const EDUCATION: EduSection[] = [
               <button type="submit">검색</button>
             </form>
             <p className="help-text">
-              키워드를 입력하면 해당 페이지로 이동하거나, 테마가 바뀝니다. (purgo / showu / reuse / bandit / movie 예: purgo/석양)
+              키워드를 입력하면 해당 페이지로 이동하거나, 테마가 바뀝니다. (purgo / showu / reuse / bandit / movie 예: purgo/석양,숲,네온,바다(지금은 4가지 밖에 없습니다))
             </p>
           </Footer>
         </Overlay>

@@ -1,4 +1,3 @@
-// src/components/TiltCards.tsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { motion } from "framer-motion";
@@ -36,6 +35,7 @@ export type TiltCardItem = {
 export type TiltCardsProps = {
   items: TiltCardItem[];
   className?: string;
+  onSelect?: (item: TiltCardItem) => void; 
 };
 
 const returnEasing = "cubic-bezier(0.445, 0.05, 0.55, 0.95)";
@@ -110,7 +110,8 @@ const Card3D: React.FC<{
   description?: string;
   index: number;
   cardW: number;
-}> = ({ id, image, title, description, index, cardW }) => {
+  onSelect?: () => void;
+}> = ({ id, image, title, description, index, cardW ,onSelect}) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [hover, setHover] = useState(false);
   const [mouse, setMouse] = useState({ x: 0, y: 0 });
@@ -171,6 +172,14 @@ const Card3D: React.FC<{
       onMouseMove={onMouseMove}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      onClick={onSelect} 
+      tabIndex={0} 
+      onKeyDown={(e) => {                  
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect?.();
+        }
+      }}
       initial={{ opacity: 0, x: 60 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ type: "spring", stiffness: 120, damping: 18, delay: index * 0.06 }}
@@ -280,7 +289,7 @@ const Card3D: React.FC<{
   );
 };
 
-export const TiltCards: React.FC<TiltCardsProps> = ({ items, className }) => {
+export const TiltCards: React.FC<TiltCardsProps> = ({ items, className,onSelect }) => {
   const list = useMemo(() => normalizeToFive(items), [items]);
 
   // 컨테이너 크기 → 카드 폭 계산 (높이는 aspect-ratio가 보장)
@@ -318,6 +327,7 @@ export const TiltCards: React.FC<TiltCardsProps> = ({ items, className }) => {
             description={it.description}
             index={idx}
             cardW={cardW}
+            onSelect={() => onSelect?.(it)}
           />
         ))}
       </Row>
@@ -691,3 +701,4 @@ const Info = styled.div`
   }
   ${Item}:hover & { transform: translateY(0); }
 `;
+
