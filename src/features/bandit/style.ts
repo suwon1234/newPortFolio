@@ -231,17 +231,21 @@ export const ModalSheet = styled.section`
 export const ModalHeader = styled.header`
   display: flex; align-items: center; gap: 12px;
   padding: 16px 18px;
-  background: rgba(255,255,255,.75);
+  background: black;  
   border-bottom: 1px solid rgba(0,0,0,.06);
 
-  h3 { margin: 0; font-weight: 900; letter-spacing: -.02em; color: #0b1430; }
+  h3 { margin: 0; font-weight: 900; letter-spacing: -.02em; color: #fff; }
   .spacer { flex: 1; }
 
-  button {
-    appearance: none; border: 1px solid rgba(0,0,0,.12);
-    background: #0b1430; color: #fff; font-weight: 800;
-    padding: 8px 12px; border-radius: 10px; cursor: pointer;
-  }
+button {
+  margin-left: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  cursor: pointer;
+}
 `;
 
 export const ModalBody = styled.div`

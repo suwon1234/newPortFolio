@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
+import { motion, AnimatePresence } from "framer-motion";
+
 const SHOWU_THEMES = {
   neon:   { bg1: "#0b0b17", bg2: "#1a0033" },
   ocean:  { bg1: "#a9d6ff", bg2: "#c2dfff" },
@@ -13,7 +15,7 @@ type ShowuPreset = keyof typeof SHOWU_THEMES;
 
 type Props = {
   active?: boolean;
-  preset?: string; // (선택) prop으로도 프리셋 전달 가능, 없으면 URL/preset 사용
+  preset?: string;
 };
 
 /* ================== 모달 키프레임 ================== */
@@ -26,109 +28,62 @@ const slideUp = keyframes`
   to   { opacity: 1; transform: translate(-50%, 0) }
 `;
 
-/* ================== 모달 관련 스타일 ================== */
-const ModalBackdrop = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(6, 12, 24, 0.55);
-  backdrop-filter: blur(6px);
-  animation: ${fadeIn} 0.18s ease-out both;
-`;
-const BackButton = styled.button`
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  z-index: 1000;
+/* 공통 컬러 상수 */
+const BLACK = "#0b0b0b";
 
-  appearance: none;
-  border: 1px solid rgba(0,0,0,0.12);
-  background: rgba(255,255,255,0.9);
-  color: #0b1430;
-  font-weight: 700;
-  padding: 8px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-
-  &:hover {
-    background: #fff;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  }
-`;
-
-const ModalSheet = styled.section`
-  position: fixed;
-  left: 50%;
-  width: min(980px, 94vw);
-  z-index: 400;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  animation: ${slideUp} 0.22s cubic-bezier(.2,.8,.2,1) both;
-
-  /* 모바일은 전체 높이 */
-  top: 0;
-  transform: translateX(-50%);
-  height: 100dvh;
-
-  /* 데스크탑은 화면 중앙 + 큰 높이 */
-  @media (min-width: 1024px) and (min-height: 800px) {
-    top: 10%;
-    transform: translate(-50%, -50%);
-    height: 90dvh;       /* 화면의 90% */
-    max-height: 1100px;  /* 최대 1100px */
-  }
-`;
-
-const ModalHeader = styled.header`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  background: rgba(255, 255, 255, 0.75);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  h3 {
-    margin: 0;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    color: #0b1430;
-  }
-  .spacer { flex: 1; }
-  button {
-    appearance: none;
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    background: #0b1430;
-    color: #fff;
-    font-weight: 800;
-    padding: 8px 12px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
-`;
-
-const ModalBody = styled.div`
-  overflow: auto;
-  padding: 18px 20px 24px;
-  color: #0b1430;
-
-  section + section { margin-top: 18px; color: black; }
-  h4 { margin: 0 0 8px; font-size: 16px; font-weight: 900; letter-spacing: -0.01em; color: black; }
-  p  { margin: 0 0 10px; line-height: 1.65; color: black; }
-  ul { margin: 8px 0 0 18px; color: black; }
-  li { margin: 4px 0; line-height: 1.55; color: black; }
-  b  { color: black; }
-  code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-    background: rgba(0, 0, 0, 0.06);
-    padding: 2px 6px;
-    border-radius: 6px;
-    color: red;
-  }
-`;
+const modal = {
+  backdrop: {
+    position: "fixed" as const,
+    inset: 0,
+    background: "rgba(0,0,0,0.5)",
+    zIndex: 999,
+  },
+  centerLayer: {
+    position: "fixed" as const,
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+    zIndex: 1000,
+    padding: "24px",
+  },
+  card: {
+    width: "min(1080px, 92vw)",
+    maxHeight: "84vh",
+    background: "#fff",
+    borderRadius: 16,
+    overflow: "hidden",
+    boxShadow: "0 30px 80px rgba(0,0,0,0.35)",
+    display: "grid",
+    gridTemplateRows: "auto 1fr",
+  },
+  head: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    padding: "14px 18px",
+    borderBottom: "1px solid rgba(0,0,0,0.06)",
+    background: "#0b0b0b",
+  },
+  headTitle: {
+    margin: 0,
+    color: "#fff",
+    fontWeight: 800,
+  },
+  headBtn: {
+    marginLeft: "auto",
+    padding: "8px 12px",
+    borderRadius: 8,
+    border: "1px solid rgba(255,255,255,0.24)",
+    background: "rgba(255,255,255,0.08)",
+    color: "#fff",
+    cursor: "pointer",
+  },
+  body: {
+    padding: 18,
+    overflow: "auto" as const,
+    background: "#fff",
+  },
+};
 
 /* ================== 모달 내부 UI 보조 스타일 ================== */
 const StatGrid = styled.div`
@@ -143,8 +98,8 @@ const StatCard = styled.div`
   border: 1px solid rgba(0,0,0,.08);
   border-radius: 12px;
   padding: 12px 14px;
-  b { display:block; margin-bottom:6px; }
-  p { margin:0; }
+  b { display:block; margin-bottom:6px; color: ${BLACK}; }
+  p { margin:0; color: ${BLACK}; }
 `;
 const Pill = styled.span`
   display:inline-block;
@@ -164,10 +119,10 @@ const TwoCol = styled.div`
 `;
 const ImageGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr;   /* 한 줄에 1장 */
+  grid-template-columns: 1fr;
   gap: 20px;
   margin-top: 12px;
-  width: 100%;                  /* 전폭 */
+  width: 100%;
   figure { margin: 0; }
   img {
     width: 100%;
@@ -191,7 +146,9 @@ const FullRow = styled.div`
 `;
 const Bullet = styled.li`
   margin: 6px 0; line-height: 1.6;
+  color: ${BLACK};
   code { color:#b91c1c; }
+  b { color: ${BLACK}; }
 `;
 
 /* ================== 인라인(기존) 스타일들 ================== */
@@ -205,8 +162,6 @@ const styles = {
     fontFamily:
       '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Pretendard, Malgun Gothic, sans-serif',
   },
-
-  /* 우상단 요약 카드 */
   infoDock: {
     position: "fixed" as const,
     top: 24,
@@ -235,13 +190,13 @@ const styles = {
     fontWeight: 900,
     letterSpacing: ".06em",
     textTransform: "uppercase" as const,
-    color: "#0b0b0b",
+    color: BLACK,
   },
   infoTitle: {
     fontSize: 18,
     fontWeight: 900,
     letterSpacing: "-0.01em",
-    color: "#0b0b0b",
+    color: BLACK,
     marginTop: 2,
   },
   infoDesc: {
@@ -295,8 +250,6 @@ const styles = {
     fontWeight: 800,
     cursor: "pointer",
   },
-
-  /* 히어로 영역 */
   hero: {
     position: "relative" as const,
     minHeight: "100vh",
@@ -304,8 +257,6 @@ const styles = {
     placeItems: "center",
     padding: "min(7vh,80px) 28px 160px",
   },
-
-  /* 중앙 마키 프레임(검정 박스) */
   marqueeWrap: {
     position: "relative" as const,
     display: "inline-block",
@@ -316,7 +267,6 @@ const styles = {
     boxShadow: "0 24px 60px rgba(0,0,0,.35)",
     zIndex: 3,
     animation: "su-fade-up .6s ease both",
-    
   },
   title: {
     margin: 0,
@@ -337,8 +287,6 @@ const styles = {
     fontSize: "clamp(15px, 2.2vw, 22px)",
     color: "rgba(255,255,255,.9)",
   },
-
-  /* 전구(마키) — 좌표는 동적으로 계산 */
   bulb: (x: number, y: number, d = 0) => ({
     position: "absolute" as const,
     left: x,
@@ -352,8 +300,6 @@ const styles = {
       "0 0 10px rgba(255,216,77,.95), 0 0 20px rgba(255,216,77,.65), inset 0 -2px 6px rgba(0,0,0,.35)",
     animation: `su-twinkle 2.4s ease-in-out ${d}s infinite`,
   }),
-
-  /* 조명/커튼/무대 */
   spotlightFixed: {
     position: "absolute" as const,
     top: "-6vh",
@@ -472,24 +418,23 @@ const globalStyles = `
       </svg>");
     background-size:320px 320px;
   }
+  /* 혹시 모를 상위 테마의 흰색 강제 컬러를 무력화 */
+  .showu-force-black, .showu-force-black * {
+    color: #0b0b0b !important;
+    -webkit-text-fill-color: #0b0b0b !important;
+    fill: #0b0b0b !important;
+    stroke: #0b0b0b !important;
+  }
 `;
 
-/* ================== 컴포넌트 ================== */
-const ShowU: React.FC<Props> = ({ active = true,preset="default" }) => {
+const ShowU: React.FC<Props> = ({ active = true, preset = "default" }) => {
   const navigate = useNavigate();
   const [openDetail, setOpenDetail] = useState(false);
-const BG_PRESETS = {
-  neon:   { bg1: "#0b0b17", bg2: "#1a0033" },
-  ocean:  { bg1: "#a9d6ff", bg2: "#c2dfff" },
-  sunset: { bg1: "#ffb3a7", bg2: "#ffd59e" },
-  forest: { bg1: "#0f2a22", bg2: "#1b4637" },
-  default:{ bg1: "#FFD84D", bg2: "#f7c948" },
-} as const;
 
-const [searchParams] = useSearchParams();
-const bgKey = (searchParams.get("preset") || preset || "default").toLowerCase() as keyof typeof BG_PRESETS;
-const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
-
+  const BG_PRESETS = SHOWU_THEMES;
+  const [searchParams] = useSearchParams();
+  const bgKey = (searchParams.get("preset") || preset || "default").toLowerCase() as keyof typeof BG_PRESETS;
+  const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
 
   // 전역 스타일 주입/해제
   useEffect(() => {
@@ -499,7 +444,7 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
     return () => style.remove();
   }, []);
 
-  // 마키 박스 크기 측정(전구를 네 변 전체에 배치)
+  // 마키 박스 크기
   const marqueeRef = useRef<HTMLDivElement | null>(null);
   const [frame, setFrame] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -513,23 +458,21 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
     return () => ro.disconnect();
   }, []);
 
-  // 전구 좌표 계산(상/하/좌/우)
+  // 전구 좌표
   const marqueeBulbs = useMemo(() => {
     const bulbs: { x: number; y: number; d: number }[] = [];
     const { w, h } = frame;
     if (!w || !h) return bulbs;
-    const gap = 26;       // 전구 간격
-    const inset = 10;     // 박스 바깥으로 약간 튀어나오게
+    const gap = 26;
+    const inset = 10;
     const nTop = Math.max(1, Math.floor((w - inset * 2) / gap));
     const nSide = Math.max(1, Math.floor((h - inset * 2) / gap));
 
-    // 상/하
     for (let i = 0; i <= nTop; i++) {
       const x = inset + (i / nTop) * (w - inset * 2);
       bulbs.push({ x, y: -inset, d: Math.random() * 1.6 });
       bulbs.push({ x, y: h + inset - 2, d: Math.random() * 1.6 });
     }
-    // 좌/우
     for (let i = 0; i <= nSide; i++) {
       const y = inset + (i / nSide) * (h - inset * 2);
       bulbs.push({ x: -inset, y, d: Math.random() * 1.6 });
@@ -547,13 +490,15 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
   ];
 
   return (
-    <div     style={{
-    ...styles.container,
-    background: `radial-gradient(1200px 600px at 10% -10%, rgba(255,255,255,.45), transparent 60%),
+    <div
+      style={{
+        ...styles.container,
+        background: `radial-gradient(1200px 600px at 10% -10%, rgba(255,255,255,.45), transparent 60%),
                  linear-gradient(180deg, ${bgTheme.bg1}, ${bgTheme.bg2})`,
-  }}>
+      }}
+    >
       <div className="su-noise" />
-            <button
+      <button
         onClick={() => navigate("/")}
         style={{
           position: "fixed",
@@ -572,7 +517,6 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
       >
         ← 돌아가기
       </button>
-
 
       {/* 우상단 요약 카드 */}
       <aside style={styles.infoDock}>
@@ -613,8 +557,18 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
       {/* 히어로 */}
       <section style={styles.hero}>
         <div ref={marqueeRef} style={styles.marqueeWrap}>
-          {/* ✅ 전구 프레임(검정 박스를 네 변으로 감쌈) */}
-          <div style={{ position: "absolute", left: 0, top: 0, width: frame.w, height: frame.h, pointerEvents: "none" , transform: "translate(-15px, -16px)",}}>
+          {/* 전구 프레임 */}
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: frame.w,
+              height: frame.h,
+              pointerEvents: "none",
+              transform: "translate(-15px, -16px)",
+            }}
+          >
             {marqueeBulbs.map((b, i) => (
               <span key={i} style={styles.bulb(b.x, b.y, b.d)} />
             ))}
@@ -638,138 +592,196 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
 
       {/* 상세 모달 */}
       {openDetail && (
-        <>
-          <ModalBackdrop onClick={() => setOpenDetail(false)} />
-          <ModalSheet role="dialog" aria-modal="true" aria-labelledby="showu-modal-title">
-            <ModalHeader>
-              <h3 id="showu-modal-title">ShowU — 상세 내용</h3>
-              <div className="spacer" />
-              <button onClick={() => setOpenDetail(false)}>닫기 ✕</button>
-            </ModalHeader>
+        <AnimatePresence>
+          <>
+            {/* 배경 클릭 → 닫기 */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpenDetail(false)}
+              style={modal.backdrop}
+            />
+            {/* 중앙 레이어 */}
+            <div style={modal.centerLayer}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                style={modal.card}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="showu-modal-title"
+              >
+                {/* 헤더 */}
+                <div style={modal.head}>
+                  <h3 id="showu-modal-title" style={modal.headTitle}>
+                    ShowU — 상세 내용
+                  </h3>
+                  <button onClick={() => setOpenDetail(false)} style={modal.headBtn}>
+                    닫기
+                  </button>
+                </div>
 
-            <ModalBody>
-              {/* 1. 프로젝트 개요 */}
-              <section>
-                <h4>프로젝트 개요</h4>
-                <TwoCol>
-                  <div>
-                    <p>
-                      <b>ShowU (가칭)</b> — 뮤지컬 중심의 VOD · 커뮤니티 플랫폼입니다.
-                      목록 → 상세(재생/좋아요/댓글/신고) → 업로드까지 풀 플로우를 구현했습니다.
+                {/* 본문 (각 요소에 직접 검정색 지정) */}
+                <div style={{ ...modal.body }}>
+                  {/* 1. 프로젝트 개요 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>프로젝트 개요</h4>
+                    <TwoCol>
+                      <div>
+                        <p style={{ color: BLACK }}>
+                          <b style={{ color: BLACK }}>ShowU (가칭)</b> — 뮤지컬 중심의 VOD · 커뮤니티 플랫폼입니다.
+                          목록 → 상세(재생/좋아요/댓글/신고) → 업로드까지 풀 플로우를 구현했습니다.
+                        </p>
+
+                        <StatGrid>
+                          <StatCard>
+                            <b>기간</b>
+                            <p>2024.09 ~ 2024.12 (약 3개월)</p>
+                          </StatCard>
+                          <StatCard>
+                            <b>역할</b>
+                            <p>프론트엔드(React/Styled-Components), 백엔드 연동(REST)</p>
+                          </StatCard>
+                          <StatCard>
+                            <b>주요 기능</b>
+                            <p>목록/상세/업로드 · 좋아요/댓글/신고</p>
+                          </StatCard>
+                        </StatGrid>
+
+                        <div>
+                          <Pill>VOD</Pill>
+                          <Pill>다단계 업로드</Pill>
+                          <Pill>댓글·신고</Pill>
+                          <Pill>추천/인기/필터</Pill>
+                          <Pill>JWT</Pill>
+                          <Pill>REST</Pill>
+                        </div>
+                      </div>
+
+                      <FullRow>
+                        <h4 style={{ color: BLACK }}>📸 서비스 스크린샷</h4>
+                        <ImageGrid>
+                          {IMAGE_SOURCES.map((img, idx) => (
+                            <figure key={idx}>
+                              <img src={img.src} alt={img.cap} />
+                              <figcaption>{img.cap}</figcaption>
+                            </figure>
+                          ))}
+                        </ImageGrid>
+                      </FullRow>
+                    </TwoCol>
+                  </section>
+
+                  {/* 2. 개발 동기 및 목표 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>개발 동기 및 목표</h4>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        유튜브와 같은 영상 플랫폼을 직접 구현하며, 프런트의 <b style={{ color: BLACK }}>동적 UI/UX</b>와 <b style={{ color: BLACK }}>백엔드 연동</b> 경험 축적
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>컴포넌트 단위 설계</b>를 심도 있게 학습하고 <b style={{ color: BLACK }}>RESTful CRUD</b> 흐름 체득
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        회원 상태 분기, 목록→상세→업로드 <b style={{ color: BLACK }}>풀 플로우</b> 완성, 다단계 업로드 UX
+                      </Bullet>
+                    </ul>
+                  </section>
+
+                  {/* 3. 기술 스택 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>기술 스택</h4>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>프론트엔드</b>: React(Hooks), react-router-dom v6, styled-components, FontAwesome, axios/fetch, LocalStorage(JWT)
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>백엔드(API)</b>: Node.js + Express, JWT 인증 미들웨어
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>DB</b>: MongoDB(Mongoose)
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>설계</b>: Container/Presentational 분리, REST 규약 준수
+                      </Bullet>
+                    </ul>
+                  </section>
+
+                  {/* 4. 주요 화면 및 기능 소개 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>주요 화면 및 기능 소개</h4>
+
+                    <h5 style={{ margin: "10px 0 4px", color: BLACK }}>4.1. 홈 / 영상 목록</h5>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        전체 리스트 <code style={{ color: BLACK }}>GET /vod</code> → 상태 저장, <b style={{ color: BLACK }}>랜덤 추천</b>·<b style={{ color: BLACK }}>뮤지컬 랜덤</b>·<b style={{ color: BLACK }}>인기 Top</b>(likes) 섹션 구성
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>카드/슬라이더 UI, 카테고리 이동 시 상단 스크롤</Bullet>
+                    </ul>
+
+                    <h5 style={{ margin: "12px 0 4px", color: BLACK }}>4.2. 영상 재생 (Play)</h5>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        경로 <code style={{ color: BLACK }}>/vod/play/:id</code>, <code style={{ color: BLACK }}>&lt;video controls&gt;</code>로 재생
+                      </Bullet>
+                    </ul>
+
+                    <h5 style={{ margin: "12px 0 4px", color: BLACK }}>4.3. 비회원 리스트</h5>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>비로그인 시 좋아요/댓글 등 액션 제한 및 로그인 유도</Bullet>
+                    </ul>
+
+                    <h5 style={{ margin: "12px 0 4px", color: BLACK }}>4.4. 영상 상세 (VideoDetail)</h5>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        기본 정보 <code style={{ color: BLACK }}>GET /vod/info/:id</code>, 좋아요 <code style={{ color: BLACK }}>POST /vod/info/:id/likes</code>
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        탭(추천/상세), <b style={{ color: BLACK }}>댓글 CRUD</b> <code style={{ color: BLACK }}>GET/POST/PUT/DELETE</code>, 신고 모달
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>사이드 추천(랜덤 4)</Bullet>
+                    </ul>
+
+                    <h5 style={{ margin: "12px 0 4px", color: BLACK }}>4.5. ShowU 전용 상세 (ShowuVideo)</h5>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        유저 <code style={{ color: BLACK }}>GET /vod/user</code> · 상세 <code style={{ color: BLACK }}>GET /vod/showuinfo/:id/showu</code> · 리스트 <code style={{ color: BLACK }}>GET /vod/showuvideo</code>
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        댓글 CRUD & 대댓글, 업로더 닉네임 조회 <code style={{ color: BLACK }}>GET /vod/upload/:id/name</code>
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>추천 사이드바(랜덤 4)</Bullet>
+                    </ul>
+
+                    <h5 style={{ margin: "12px 0 4px", color: BLACK }}>4.6. 내 영상 업로드 (ShowuInsert)</h5>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        파일 선택(영상 형식 검증) → <b style={{ color: BLACK }}>다단계 UI</b>(①세부정보 ②동영상 요소 ③검토 ④공개 상태)
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        최종 업로드 <code style={{ color: BLACK }}>POST /vod/video</code> (FormData + JWT)
+                      </Bullet>
+                    </ul>
+                  </section>
+
+                  {/* 5. 아키텍처 및 컴포넌트 구조 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>아키텍처 및 컴포넌트 구조</h4>
+                    <p style={{ color: BLACK }}>
+                      Container/Presentational 분리. 기능별 폴더링(Vod, ShowuVideo, Play, NonLogin, MyShowu 등).
+                      styled-components로 화면 단위 스타일 분리.
                     </p>
-                    <StatGrid>
-                      <StatCard>
-                        <b>기간</b>
-                        <p>2024.09 ~ 2024.12 (약 3개월)</p>
-                      </StatCard>
-                      <StatCard>
-                        <b>역할</b>
-                        <p>프론트엔드(React/Styled-Components), 백엔드 연동(REST)</p>
-                      </StatCard>
-                      <StatCard>
-                        <b>주요 기능</b>
-                        <p>목록/상세/업로드 · 좋아요/댓글/신고</p>
-                      </StatCard>
-                    </StatGrid>
-                    <div>
-                      <Pill>VOD</Pill>
-                      <Pill>다단계 업로드</Pill>
-                      <Pill>댓글·신고</Pill>
-                      <Pill>추천/인기/필터</Pill>
-                      <Pill>JWT</Pill>
-                      <Pill>REST</Pill>
-                    </div>
-                  </div>
-                  <FullRow>
-                    <h4>📸 서비스 스크린샷</h4>
-                    <ImageGrid>
-                      {IMAGE_SOURCES.map((img, idx) => (
-                        <figure key={idx}>
-                          <img src={img.src} alt={img.cap} />
-                          <figcaption>{img.cap}</figcaption>
-                        </figure>
-                      ))}
-                    </ImageGrid>
-                  </FullRow>
-                </TwoCol>
-              </section>
-
-              {/* 2. 개발 동기 및 목표 */}
-              <section>
-                <h4>개발 동기 및 목표</h4>
-                <ul>
-                  <Bullet>유튜브와 같은 영상 플랫폼을 직접 구현하며, 프런트의 <b>동적 UI/UX</b>와 <b>백엔드 연동</b> 경험 축적</Bullet>
-                  <Bullet><b>컴포넌트 단위 설계</b>를 심도 있게 학습하고 <b>RESTful CRUD</b> 흐름 체득</Bullet>
-                  <Bullet>회원 상태 분기, 목록→상세→업로드 <b>풀 플로우</b> 완성, 다단계 업로드 UX</Bullet>
-                </ul>
-              </section>
-
-              {/* 3. 기술 스택 */}
-              <section>
-                <h4>기술 스택</h4>
-                <ul>
-                  <Bullet><b>프론트엔드</b>: React(Hooks), react-router-dom v6, styled-components, FontAwesome, axios/fetch, LocalStorage(JWT)</Bullet>
-                  <Bullet><b>백엔드(API)</b>: Node.js + Express, JWT 인증 미들웨어</Bullet>
-                  <Bullet><b>DB</b>: MongoDB(Mongoose)</Bullet>
-                  <Bullet><b>설계</b>: Container/Presentational 분리, REST 규약 준수</Bullet>
-                </ul>
-              </section>
-
-              {/* 4. 주요 화면 및 기능 소개 */}
-              <section>
-                <h4>주요 화면 및 기능 소개</h4>
-
-                <h5 style={{ margin: "10px 0 4px" }}>4.1. 홈 / 영상 목록</h5>
-                <ul>
-                  <Bullet>전체 리스트 <code>GET /vod</code> → 상태 저장, <b>랜덤 추천</b>·<b>뮤지컬 랜덤</b>·<b>인기 Top</b>(likes) 섹션 구성</Bullet>
-                  <Bullet>카드/슬라이더 UI, 카테고리 이동 시 상단 스크롤</Bullet>
-                </ul>
-
-                <h5 style={{ margin: "12px 0 4px" }}>4.2. 영상 재생 (Play)</h5>
-                <ul>
-                  <Bullet>경로 <code>/vod/play/:id</code>, <code>&lt;video controls&gt;</code>로 재생</Bullet>
-                </ul>
-
-                <h5 style={{ margin: "12px 0 4px" }}>4.3. 비회원 리스트</h5>
-                <ul>
-                  <Bullet>비로그인 시 좋아요/댓글 등 액션 제한 및 로그인 유도</Bullet>
-                </ul>
-
-                <h5 style={{ margin: "12px 0 4px" }}>4.4. 영상 상세 (VideoDetail)</h5>
-                <ul>
-                  <Bullet>기본 정보 <code>GET /vod/info/:id</code>, 좋아요 <code>POST /vod/info/:id/likes</code></Bullet>
-                  <Bullet>탭(추천/상세), <b>댓글 CRUD</b> <code>GET/POST/PUT/DELETE</code>, 신고 모달</Bullet>
-                  <Bullet>사이드 추천(랜덤 4)</Bullet>
-                </ul>
-
-                <h5 style={{ margin: "12px 0 4px" }}>4.5. ShowU 전용 상세 (ShowuVideo)</h5>
-                <ul>
-                  <Bullet>유저 <code>GET /vod/user</code> · 상세 <code>GET /vod/showuinfo/:id/showu</code> · 리스트 <code>GET /vod/showuvideo</code></Bullet>
-                  <Bullet>댓글 CRUD & 대댓글, 업로더 닉네임 조회 <code>GET /vod/upload/:id/name</code></Bullet>
-                  <Bullet>추천 사이드바(랜덤 4)</Bullet>
-                </ul>
-
-                <h5 style={{ margin: "12px 0 4px" }}>4.6. 내 영상 업로드 (ShowuInsert)</h5>
-                <ul>
-                  <Bullet>파일 선택(영상 형식 검증) → <b>다단계 UI</b>(①세부정보 ②동영상 요소 ③검토 ④공개 상태)</Bullet>
-                  <Bullet>최종 업로드 <code>POST /vod/video</code> (FormData + JWT)</Bullet>
-                </ul>
-              </section>
-
-              {/* 5. 아키텍처 및 컴포넌트 구조 */}
-              <section>
-                <h4>아키텍처 및 컴포넌트 구조</h4>
-                <p>
-                  Container/Presentational 분리. 기능별 폴더링(Vod, ShowuVideo, Play, NonLogin, MyShowu 등).
-                  styled-components로 화면 단위 스타일 분리.
-                </p>
-                <pre style={{
-                  background: "black",
-                  padding: "12px",
-                  borderRadius: 8,
-                  overflow: "auto",
-                  color: "#ffe58f"
-                }}>
+                    <pre
+                      style={{
+                        background: "black",
+                        padding: "12px",
+                        borderRadius: 8,
+                        overflow: "auto",
+                        color: "#ffe58f",
+                      }}
+                    >
 {`src/
 ├─ components/
 │  ├─ Vod/
@@ -797,64 +809,83 @@ const bgTheme = BG_PRESETS[bgKey] ?? BG_PRESETS.default;
 ├─ routers/
 ├─ App.jsx
 └─ index.jsx`}
-                </pre>
-              </section>
+                    </pre>
+                  </section>
 
-              {/* 6. 핵심 도전 과제 및 해결 */}
-              <section>
-                <h4>핵심 도전 과제 및 해결</h4>
-                <ul>
-                  <Bullet><b>로그인 분기</b>: LocalStorage JWT로 보호 API 접근 제어</Bullet>
-                  <Bullet><b>다단계 업로드</b>: 단계별 검증/진행, UX 시퀀스 컴포넌트</Bullet>
-                  <Bullet><b>댓글 옵션 토글</b>: 외부 클릭 감지로 옵션 자동 닫힘</Bullet>
-                  <Bullet><b>슬라이더/카드</b>: 랜덤/정렬/슬라이드 인덱스로 동적 UI</Bullet>
-                </ul>
-              </section>
+                  {/* 6. 핵심 도전 과제 및 해결 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>핵심 도전 과제 및 해결</h4>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>로그인 분기</b>: LocalStorage JWT로 보호 API 접근 제어
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>다단계 업로드</b>: 단계별 검증/진행, UX 시퀀스 컴포넌트
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>댓글 옵션 토글</b>: 외부 클릭 감지로 옵션 자동 닫힘
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>슬라이더/카드</b>: 랜덤/정렬/슬라이드 인덱스로 동적 UI
+                      </Bullet>
+                    </ul>
+                  </section>
 
-              {/* 7. UI/UX 디자인 및 스타일 가이드 */}
-              <section>
-                <h4>UI/UX 디자인 및 스타일 가이드</h4>
-                <ul>
-                  <Bullet>컬러: 배경 #000, 텍스트 #fff, 강조 #FFD400</Bullet>
-                  <Bullet>타이포: 시스템 폰트, 굵은 헤더/버튼</Bullet>
-                  <Bullet>레이아웃: Flex 중심, 카드 고정폭, 가로 스크롤 숨김</Bullet>
-                  <Bullet>모달/스텝: 반투명 배경 + 다단계 시퀀스</Bullet>
-                </ul>
-              </section>
+                  {/* 7. UI/UX 디자인 및 스타일 가이드 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>UI/UX 디자인 및 스타일 가이드</h4>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>컬러: 배경 #000, 텍스트 #fff, 강조 #FFD400</Bullet>
+                      <Bullet style={{ color: BLACK }}>타이포: 시스템 폰트, 굵은 헤더/버튼</Bullet>
+                      <Bullet style={{ color: BLACK }}>레이아웃: Flex 중심, 카드 고정폭, 가로 스크롤 숨김</Bullet>
+                      <Bullet style={{ color: BLACK }}>모달/스텝: 반투명 배경 + 다단계 시퀀스</Bullet>
+                    </ul>
+                  </section>
 
-              {/* 8. 배운 점 & 향후 개선 방향 */}
-              <section>
-                <h4>배운 점 & 향후 개선 방향</h4>
-                <ul>
-                  <Bullet>Hooks·라우팅·JWT 연동, 컴포넌트 디자인 시스템, 다단계 UX</Bullet>
-                  <Bullet><b>개선</b>: 반응형, Axios 인스턴스/유틸 모듈화, Redux/Context, 에러/토스트, 로딩 스켈레톤, 애니메이션 고도화, 토큰 갱신</Bullet>
-                </ul>
-              </section>
+                  {/* 8. 배운 점 & 향후 개선 방향 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>배운 점 & 향후 개선 방향</h4>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>
+                        Hooks·라우팅·JWT 연동, 컴포넌트 디자인 시스템, 다단계 UX
+                      </Bullet>
+                      <Bullet style={{ color: BLACK }}>
+                        <b style={{ color: BLACK }}>개선</b>: 반응형, Axios 인스턴스/유틸 모듈화, Redux/Context, 에러/토스트, 로딩 스켈레톤, 애니메이션 고도화, 토큰 갱신
+                      </Bullet>
+                    </ul>
+                  </section>
 
-              {/* 9. 프로젝트 시연 */}
-              <section>
-                <h4>프로젝트 시연</h4>
-                <ul>
-                  <Bullet>로그인 전 목록: 추천/인기/뮤지컬 카드 섹션</Bullet>
-                  <Bullet>로그인 후 상세: 비디오 플레이어, 메타, 좋아요/댓글, 탭</Bullet>
-                  <Bullet>업로드 모달: ①세부정보 → ②요소 → ③검토 → ④공개 상태</Bullet>
-                </ul>
-              </section>
+                  {/* 9. 프로젝트 시연 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>프로젝트 시연</h4>
+                    <ul style={{ color: BLACK, margin: "0 0 0 18px" }}>
+                      <Bullet style={{ color: BLACK }}>로그인 전 목록: 추천/인기/뮤지컬 카드 섹션</Bullet>
+                      <Bullet style={{ color: BLACK }}>로그인 후 상세: 비디오 플레이어, 메타, 좋아요/댓글, 탭</Bullet>
+                      <Bullet style={{ color: BLACK }}>업로드 모달: ①세부정보 → ②요소 → ③검토 → ④공개 상태</Bullet>
+                    </ul>
+                  </section>
 
-              {/* 10. 결론 */}
-              <section>
-                <h4>결론</h4>
-                <p>목록 → 상세 → 댓글/좋아요/신고 → 업로드까지 영상 서비스의 핵심 흐름을 풀스택 관점에서 구축했습니다.</p>
-              </section>
+                  {/* 10. 결론 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>결론</h4>
+                    <p style={{ color: BLACK }}>
+                      목록 → 상세 → 댓글/좋아요/신고 → 업로드까지 영상 서비스의 핵심 흐름을
+                      풀스택 관점에서 구축했습니다.
+                    </p>
+                  </section>
 
-              {/* 11. 시퀀스 */}
-              <section>
-                <h4>시퀀스</h4>
-                <p>① 홈(영상 목록) ② Play(재생) ③ VideoDetail(상세/댓글/추천) ④ ShowuVideo(내 영상 상세/신고) ⑤ MyShowU(업로드)</p>
-              </section>
-            </ModalBody>
-          </ModalSheet>
-        </>
+                  {/* 11. 시퀀스 */}
+                  <section>
+                    <h4 style={{ color: BLACK }}>시퀀스</h4>
+                    <p style={{ color: BLACK }}>
+                      ① 홈(영상 목록) ② Play(재생) ③ VideoDetail(상세/댓글/추천) ④ ShowuVideo(내 영상 상세/신고) ⑤ MyShowU(업로드)
+                    </p>
+                  </section>
+                </div>
+              </motion.div>
+            </div>
+          </>
+        </AnimatePresence>
       )}
     </div>
   );

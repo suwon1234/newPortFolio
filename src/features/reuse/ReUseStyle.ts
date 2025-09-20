@@ -4,6 +4,10 @@
 //   리스트가 아래로 밀리는 현상 방지 패치 포함
 // =============================================
 import styled, { keyframes, css, createGlobalStyle } from "styled-components";
+export const slideInCenter = keyframes`
+  from { transform: translate(-50%, -40%); opacity:.6 }
+  to   { transform: translate(-50%, -50%); opacity:1 }
+`;
 
 // ===== 색상/테마 =====
 export const reuseTheme = {
@@ -282,50 +286,65 @@ export const ModalBackdrop = styled.div`
   animation: ${fadeIn} .18s ease-out both;
 `;
 
-export const BackButton = styled.button`
-  position: fixed; top: 20px; left: 20px; z-index: 1000;
-  appearance: none; border: 1px solid rgba(0,0,0,.12);
-  background: rgba(255,255,255,.9); color: #0b1430; font-weight: 700;
-  padding: 8px 12px; border-radius: 10px; cursor: pointer;
-  &:hover { background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
-`;
-
 export const ModalSheet = styled.section`
-  position: fixed; left: 50%; width: min(980px, 94vw); z-index: 400;
-  border-radius: 18px; background: rgba(255,255,255,.96);
-  border: 1px solid rgba(255,255,255,.7); box-shadow: 0 30px 80px rgba(0,0,0,.35);
-  overflow: hidden; display: grid; grid-template-rows: auto 1fr;
-  top: 0; height: 100dvh; transform: translateX(-50%);
-  animation: ${slideUp} .22s cubic-bezier(.2,.8,.2,1) both;
+  position: fixed; z-index: 400;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);          /* ✅ 항상 정중앙 */
+  width: min(980px, 94vw);
+  height: min(90dvh, 1100px);
+  display: grid; grid-template-rows: auto 1fr;
+  border-radius: 18px;
+  background: rgba(255,255,255,.96);
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 30px 80px rgba(0,0,0,.35);
+  overflow: hidden;
+  animation: ${slideInCenter} .22s cubic-bezier(.2,.8,.2,1) both;
 
-  @media (min-width: 1024px) and (min-height: 800px) {
-    top: 10%; height: 90dvh; max-height: 1100px; transform: translate(-50%, -50%);
-  }
+  /* 내부 스크롤 */
+  & > *:last-child { min-height: 0; overflow: auto; }
 `;
 
 export const ModalHeader = styled.header`
-  display: flex; align-items: center; gap: 12px; padding: 16px 18px;
-  background: rgba(255,255,255,.75); border-bottom: 1px solid rgba(0,0,0,.06);
-  h3 { margin: 0; font-weight: 900; letter-spacing: -.02em; color: #0b1430; }
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 18px;
+  background: black;  
+  border-bottom: 1px solid rgba(0,0,0,.06);
+
+  h3 { margin: 0; font-weight: 900; letter-spacing: -.02em; color: #fff; }
   .spacer { flex: 1; }
-  button {
-    appearance: none; border: 1px solid rgba(0,0,0,.12);
-    background: #0b1430; color: #fff; font-weight: 800;
-    padding: 8px 12px; border-radius: 10px; cursor: pointer;
-  }
+
+button {
+  margin-left: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  cursor: pointer;
+}
 `;
 
 export const ModalBody = styled.div`
-  overflow: auto; padding: 18px 20px 24px; color: #0b1430;
+  overflow: auto;
+  padding: 18px 20px 24px;
+  /* 본문 기본 텍스트 컬러는 유지해도 p/li는 아래에서 강제 */
+  color: #0b1430;
+
   section + section { margin-top: 18px; }
   h4 { margin: 0 0 8px; font-size: 16px; font-weight: 900; letter-spacing: -.01em; color: #0b1430; }
-  p  { margin: 0 0 10px; line-height: 1.65; }
+
+  /* ✅ 요구사항: p, li를 검정으로 고정 */
+  p  { margin: 0 0 10px; line-height: 1.65; color: #000; }
   ul { margin: 8px 0 0 18px; }
-  li { margin: 4px 0; line-height: 1.55; }
+  li { margin: 4px 0; line-height: 1.55; color: #000; }
+
   b  { color: #0b1430; }
   code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-    background: rgba(0,0,0,.06); padding: 2px 6px; border-radius: 6px; color: #d22;
+    background: rgba(0,0,0,.06);
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: #d22;
   }
 `;
 

@@ -313,7 +313,7 @@ const BanditPage: React.FC = () => {
             <ModalBackdrop onClick={() => setDetailOpen(false)} />
             <ModalSheet onClick={(e) => e.stopPropagation()}>
               <ModalHeader>
-                <h3>BAND:IT — 내가 한 일 정리</h3>
+                <h3>BAND:IT — 상세내용</h3>
                 <div className="spacer" />
                 <button onClick={() => setDetailOpen(false)}>닫기</button>
               </ModalHeader>

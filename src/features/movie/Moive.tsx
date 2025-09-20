@@ -391,7 +391,7 @@ const DetailModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpe
           <div style={modal.centerLayer}>
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} style={modal.card}>
               <div style={modal.head}>
-                <h3 style={modal.headTitle}>Nouvelle Vague Project — Frontend 상세</h3>
+                <h3 style={modal.headTitle}>Nouvelle Vague Project — Frontend 상세내용</h3>
                 <button onClick={onClose} style={modal.headBtn}>닫기</button>
               </div>
 

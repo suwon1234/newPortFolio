@@ -11,7 +11,7 @@ import {
   GlobalReUse, Page, Header, HeaderBar, Logo, SearchWrap, Input, Button, Toolbar,
   Filters, Chip, SortSelect, Main, Board, ListCol, SideCol, CardGrid, Card, Thumb, Info,
   Title, Meta, Price, Badge, FavBtn, Panel, StickyPromo, EmptySide, Footer,
-  ModalBackdrop, ModalSheet, ModalHeader, ModalBody, BackButton, BodyForceBlack
+  ModalBackdrop, ModalSheet, ModalHeader, ModalBody, BodyForceBlack
 } from "./ReUseStyle.ts";
 import { reuseTheme } from "./ReUseStyle.ts";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -458,7 +458,7 @@ useEffect(() => {
           <ModalBackdrop onClick={closeModal} />
           <ModalSheet role="dialog" aria-modal="true" aria-label={`${active.title} 상세`}>
             <ModalHeader>
-              <h3 style={{ color: "#111" }}>{active.title}</h3>
+              <h3 style={{ color: "#FFFFFF" }}>{active.title}</h3>
               <div className="spacer" />
               <button onClick={closeModal}>닫기</button>
             </ModalHeader>

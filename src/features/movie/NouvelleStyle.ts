@@ -565,22 +565,23 @@ export const modal = {
     justifyContent: "space-between",
     padding: 24,
     borderBottom: "1px solid rgba(0,0,0,0.1)",
-    background: "rgba(255,255,255,0.9)",
+    background: "black",
   } as React.CSSProperties,
 
   headTitle: {
     margin: 0,
     fontSize: 20,
     fontWeight: 900,
-    color: "#0b0b0b", // 확실한 검정
+    color: "white", // 확실한 검정
   } as React.CSSProperties,
 
   headBtn: {
-    padding: "8px 16px",
-    background: "#0a0a0a",
-    color: "#fff",
-    border: "none",
+    marginLeft: "auto",
+    padding: "8px 12px",
     borderRadius: 8,
+    border: "1px solid rgba(255,255,255,0.24)",
+    background: "rgba(255,255,255,0.08)",
+    color: "#fff",
     cursor: "pointer",
   } as React.CSSProperties,
 

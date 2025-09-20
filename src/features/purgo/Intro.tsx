@@ -3,6 +3,10 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import styled, { keyframes } from "styled-components";
 import S from "./BeWater";
 import { useNavigate, useSearchParams } from "react-router-dom";
+export const slideInCenter = keyframes`
+  from { transform: translate(-50%, -40%); opacity:.6 }
+  to   { transform: translate(-50%, -50%); opacity:1 }
+`;
 
 
 /* ───────────────────────── 데코 위치값 ───────────────────────── */
@@ -208,108 +212,71 @@ const slideUp = keyframes`
   to   { transform: translate(-50%, -50%); opacity: 1; }
 `;
 
-const ModalBackdrop = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(6, 12, 24, 0.55);
-  backdrop-filter: blur(6px);
-  animation: ${fadeIn} 0.18s ease-out both;
+export const ModalBackdrop = styled.div`
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(6,12,24,.55); backdrop-filter: blur(6px);
+  animation: ${fadeIn} .18s ease-out both;
 `;
 
-const ModalSheet = styled.section`
-  position: fixed;
-  left: 50%;
+export const ModalSheet = styled.section`
+  position: fixed; z-index: 400;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);          /* ✅ 항상 정중앙 */
   width: min(980px, 94vw);
-  max-height: min(calc(100dvh - var(--bottom-bar-h, 120px) - 32px), 920px);
-  z-index: 400;
+  height: min(90dvh, 1100px);
+  display: grid; grid-template-rows: auto 1fr;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  background: rgba(255,255,255,.96);
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 30px 80px rgba(0,0,0,.35);
   overflow: hidden;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  animation: ${slideUp} 0.22s cubic-bezier(.2,.8,.2,1) both;
+  animation: ${slideInCenter} .22s cubic-bezier(.2,.8,.2,1) both;
 
-  /* 기본: 작은 화면 → 상단 20% */
-  top: 40%;
-  transform: translateX(-50%);
-
-  /* 데스크탑(충분히 큰 화면) → 정확히 중앙 50% */
-  @media (min-width: 1024px) and (min-height: 800px) {
-    top: 50%;
-    transform: translate(-50%, -50%);
-  }
+  /* 내부 스크롤 */
+  & > *:last-child { min-height: 0; overflow: auto; }
 `;
-const ModalHeader = styled.header`
-  display: flex;
-  align-items: center;
-  gap: 12px;
+
+export const ModalHeader = styled.header`
+  display: flex; align-items: center; gap: 12px;
   padding: 16px 18px;
-  background: rgba(255, 255, 255, 0.75);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  h3 {
-    margin: 0;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    color: #0b1430;
-  }
-  .spacer {
-    flex: 1;
-  }
-  button {
-    appearance: none;
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    background: #0b1430;
-    color: #fff;
-    font-weight: 800;
-    padding: 8px 12px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
+  background: black;  
+  border-bottom: 1px solid rgba(0,0,0,.06);
+
+  h3 { margin: 0; font-weight: 900; letter-spacing: -.02em; color: #fff; }
+  .spacer { flex: 1; }
+
+button {
+  margin-left: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  cursor: pointer;
+}
 `;
 
-const ModalBody = styled.div`
+export const ModalBody = styled.div`
   overflow: auto;
   padding: 18px 20px 24px;
+  /* 본문 기본 텍스트 컬러는 유지해도 p/li는 아래에서 강제 */
   color: #0b1430;
 
-  section + section {
-    margin-top: 18px;
-    color : black
-  }
-  h4 {
-    margin: 0 0 8px;
-    font-size: 16px;
-    font-weight: 900;
-    letter-spacing: -0.01em;
-    color : black
-  }
-  p {
-    margin: 0 0 10px;
-    line-height: 1.65;
-    color : black
-  }
-  ul {
-    margin: 8px 0 0 18px;
-    color : black
-  }
-  li {
-    margin: 4px 0;
-    line-height: 1.55;
-    color : black
-  }
-  b {
-     color : black
-  }
+  section + section { margin-top: 18px; }
+  h4 { margin: 0 0 8px; font-size: 16px; font-weight: 900; letter-spacing: -.01em; color: #0b1430; }
+
+  /* ✅ 요구사항: p, li를 검정으로 고정 */
+  p  { margin: 0 0 10px; line-height: 1.65; color: #000; }
+  ul { margin: 8px 0 0 18px; }
+  li { margin: 4px 0; line-height: 1.55; color: #000; }
+
+  b  { color: #0b1430; }
   code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
-      monospace;
-    background: rgba(0, 0, 0, 0.06);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    background: rgba(0,0,0,.06);
     padding: 2px 6px;
     border-radius: 6px;
-    color: red;
+    color: #d22;
   }
 `;
 
@@ -536,7 +503,7 @@ const Intro: React.FC<IntroProps> = ({ active, preset }) => {
           <ModalBackdrop onClick={close} />
           <ModalSheet role="dialog" aria-modal="true" aria-label="프로젝트 상세" id="purgo-detail">
             <ModalHeader>
-              <h3>Purgo 서비스 소개</h3>
+              <h3>Purgo 서비스 상세 내용</h3>
               <div className="spacer" />
               <button onClick={close} aria-label="닫기">
                 닫기 ✕
